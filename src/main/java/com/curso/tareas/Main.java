@@ -1,8 +1,10 @@
 package com.curso.tareas;
+
 import com.curso.tareas.model.Tarea;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.ArrayList;
+import com.curso.tareas.repository.TareaRepositoryEnMemoria;
+import com.curso.tareas.service.TareaNoEncontradaException;
+import com.curso.tareas.service.TareaService;
+
 import java.util.List;
 import java.util.Scanner;
 
@@ -13,8 +15,9 @@ import java.util.Scanner;
 public class Main {
 
     private static final Scanner scanner = new Scanner(System.in);
-    private static final Map<Long, Tarea> tareas = new HashMap<>();
-    private static long siguienteId = 1;
+    private static final TareaService service =
+            new TareaService(new TareaRepositoryEnMemoria());
+
 
     public static void main(String[] args) {
         int opcion;
@@ -24,27 +27,31 @@ public class Main {
 
             opcion = leerEntero("Elegí una opción: ");
 
-            switch (opcion) {
-                case 1:
-                    agregarTarea();
-                    break;
-                case 2:
-                    listarTareas();
-                    break;
-                case 3:
-                    completarTarea();
-                    break;
-                case 4:
-                    eliminarTarea();
-                    break;
-                case 5:
-                    buscarTarea();
-                    break;
-                case 0:
-                    System.out.println("¡Hasta luego!");
-                    break;
-                default:
-                    System.out.println("Opción inválida");
+            try {
+                switch (opcion) {
+                    case 1:
+                        agregarTarea();
+                        break;
+                    case 2:
+                        listarTareas();
+                        break;
+                    case 3:
+                        completarTarea();
+                        break;
+                    case 4:
+                        eliminarTarea();
+                        break;
+                    case 5:
+                        buscarTarea();
+                        break;
+                    case 0:
+                        System.out.println("¡Hasta luego!");
+                        break;
+                    default:
+                        System.out.println("Opción inválida");
+                }
+            } catch (IllegalArgumentException | TareaNoEncontradaException e) {
+                System.out.println(e.getMessage());
             }
 
         } while (opcion != 0);
@@ -62,88 +69,34 @@ public class Main {
     }
 
     private static void agregarTarea() {
-        System.out.print("Título: ");
-        String titulo = scanner.nextLine();
-
-        if (titulo.isEmpty()) {
-            System.out.println("El título no puede estar vacío");
-            return;
-        }
-
-        Tarea tarea = new Tarea(siguienteId, titulo);
-        tareas.put(siguienteId, tarea);
-        siguienteId++;
-
-        System.out.println("Tarea agregada");
+        Tarea tarea = service.crear(leerTexto("Título: "));
+        System.out.println("Tarea agregada con id " + tarea.getId());
     }
 
     private static void completarTarea() {
-        if (tareas.isEmpty()) {
-            System.out.println("No hay tareas para completar");
-            return;
-        }
-
-        long id = leerEntero("Ingresá el ID de la tarea que querés completar: ");
-
-        Tarea tarea = tareas.get(id);
-
-        if (tarea == null) {
-            System.out.println("No existe una tarea con ese ID");
-            return;
-        }
-
-        tarea.completar();
-        System.out.println("Tarea completada correctamente");
+        service.completar(leerId());
+        System.out.println("Tarea completada");
     }
 
     private static void eliminarTarea() {
-        long id = leerEntero("Ingresá el ID de la tarea que querés eliminar: ");
-        Tarea tarea = tareas.get(id);
-
-        if (tarea == null) {
-            System.out.println("No existe una tarea con ese ID");
-            return;
-        }
-
-        tareas.remove(id);
-        System.out.println("Tarea eliminada correctamente");
+        service.eliminar(leerId());
+        System.out.println("Tarea eliminada");
     }
 
     private static void buscarTarea() {
-        String texto = leerTexto("Texto a buscar: ").toLowerCase();
-
-        List<Tarea> encontradas = new ArrayList<>();
-
-        for (Tarea tarea : tareas.values()) {
-            if (tarea.getTitulo().toLowerCase().contains(texto)) {
-                encontradas.add(tarea);
-            }
-        }
-
-        if (encontradas.isEmpty()) {
-            System.out.println("No se encontraron tareas");
-            return;
-        }
-
-        System.out.println("Tareas encontradas:");
-        for (Tarea tarea : encontradas) {
-            System.out.println(tarea);
-        }
+        mostrar(service.buscar(leerTexto("Texto a buscar: ")));
     }
 
     private static void listarTareas() {
-        if (tareas.isEmpty()) {
+        mostrar(service.listar());
+    }
+
+    private static void mostrar(List<Tarea> listar) {
+        if (listar.isEmpty()) {
             System.out.println("No hay tareas");
-            return;
         }
 
-        List<Tarea> lista = new ArrayList<>(tareas.values());
-
-        lista.sort((a, b) -> a.getId().compareTo(b.getId()));
-
-        for (Tarea tarea : lista) {
-            System.out.println(tarea);
-        }
+        listar.forEach(tarea -> System.out.println(tarea));
     }
 
     // ------------------------------------------------------------------
@@ -166,5 +119,9 @@ public class Main {
     private static String leerTexto(String mensaje) {
         System.out.print(mensaje);
         return scanner.nextLine().trim();
+    }
+
+    private static Long leerId() {
+        return (long) leerEntero("Id de la tarea: ");
     }
 }
