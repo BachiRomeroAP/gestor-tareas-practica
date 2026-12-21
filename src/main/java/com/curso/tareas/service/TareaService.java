@@ -43,7 +43,7 @@ public class TareaService {
     }
 
     public Tarea completar(Long id) {
-        Tarea tarea = buscarPorId(id);
+        var tarea = buscarPorId(id);
         return repository.save(tarea.completada());
     }
 
